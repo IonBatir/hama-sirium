@@ -32,7 +32,7 @@ This stands in for the speaker on the network and never plays sound; the app fin
 
 ## Limits
 
-- AirPlay needs the phone to be at home with the switch on. Music and video from a Mac or iPhone were in sync in the user's tests, including a YouTube sync test.
+- AirPlay needs the phone to be at home with the switch on. Music and video from a Mac or iPhone were in sync when tested, including a YouTube sync test.
 - Some apps forbid capture and are silent when casting. The app says so.
 - While casting, Android keeps the volume keys for the phone once you leave the app. Use Quieter and Louder in the media controls.
 - MID 65 and 69 (firmware) are blocked in `LuciCodec`: MID 65 once left the speaker in its bootloader.

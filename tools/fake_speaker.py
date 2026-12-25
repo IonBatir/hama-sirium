@@ -4,7 +4,7 @@
 Speaks LUCI on TCP 7777 and UPnP MediaRenderer on 38400. Streams it is told to play are
 downloaded and measured, never played.
 
-    python3 android/tools/fake_speaker.py [--save stream.wav] [--drop-every SECONDS]
+    python3 tools/fake_speaker.py [--save stream.wav] [--drop-every SECONDS]
 
 Then add this computer's address as the speaker in the app.
 """
