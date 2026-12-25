@@ -1,5 +1,7 @@
 package app.sirium
 
+import app.sirium.airplay.AirPlayPhase
+import app.sirium.airplay.AirPlayState
 import app.sirium.cast.WavStreamServer
 import app.sirium.playback.CastPhase
 import app.sirium.playback.CastState
@@ -30,29 +32,40 @@ import org.junit.Test
 
 class PlaybackTest {
     private val online = SpeakerState("10.0.0.2", "Kitchen", Link.ONLINE)
+    private fun airPlay(vararg lines: String) = lines.fold(AirPlayState(AirPlayPhase.STARTING)) { s, l -> s.apply(l) }
 
-    @Test fun castingWinsOverWhatTheSpeakerReports() {
-        val stream = online.copy(source = Source.STREAM, playState = PlayState.PLAYING, title = "Song")
-        assertEquals(Origin.STREAM, playbackOf(stream, CastState()).origin)
-        assertEquals("Song", playbackOf(stream, CastState()).title)
-        assertEquals(Origin.CAST, playbackOf(stream, CastState(CastPhase.PLAYING)).origin)
+    @Test fun airPlayEventsBecomeState() {
+        val s = airPlay("@ready\tKitchen", "@stream", "@play", "@metadata\tÉtude\tAnn\tOpus", "@artwork\t/c/airplay-1.jpg")
+        assertEquals(AirPlayPhase.PLAYING, s.phase)
+        assertEquals(listOf("Kitchen", "Étude", "Ann", "Opus", "/c/airplay-1.jpg"), listOf(s.name, s.title, s.artist, s.album, s.artPath))
+        assertEquals(AirPlayPhase.CONNECTED, s.apply("@flush").phase)
+        val stopped = s.apply("@stop")
+        assertEquals(AirPlayPhase.READY, stopped.phase)
+        assertEquals("", stopped.title)
+        assertEquals("Kitchen", stopped.name)
+        assertEquals("the next sender starts clean", "", s.apply("@stream").title)
     }
 
-    @Test fun airPlayThroughAirConnectHasNoFakeTrack() {
-        val s = online.copy(source = Source.STREAM, playState = PlayState.PLAYING, title = "Streaming from AirConnect", durationMs = 24_347_000)
-        val p = playbackOf(s, CastState())
-        assertEquals(Origin.AIRPLAY, p.origin)
-        assertEquals("" to 0L, p.title to p.durationMs)
-        assertTrue(p.playing && p.canPlayPause)
-        assertFalse(playbackOf(s.copy(playState = PlayState.PAUSED), CastState()).playing)
-        assertEquals(Origin.IDLE, playbackOf(s.copy(playState = PlayState.STOPPED), CastState()).origin)
+    @Test fun ownSourcesWinOverWhatTheSpeakerReports() {
+        val stream = online.copy(source = Source.STREAM, playState = PlayState.PLAYING, title = "raw url")
+        assertEquals(Origin.STREAM, playbackOf(stream, AirPlayState(), CastState()).origin)
+        val a = airPlay("@ready\tK", "@stream", "@play", "@metadata\tSong\tAnn\tOpus")
+        assertEquals("Song", playbackOf(stream, a, CastState()).title)
+        assertEquals(Origin.CAST, playbackOf(stream, a, CastState(CastPhase.PLAYING)).origin)
+    }
+
+    @Test fun spotifyTakesOverFromAConnectedAirPlaySender() {
+        val a = airPlay("@ready\tK", "@stream", "@play")
+        val spotify = online.copy(source = Source.SPOTIFY, playState = PlayState.PLAYING, title = "S")
+        assertEquals(Origin.SPOTIFY, playbackOf(spotify, a, CastState()).origin)
+        assertEquals(Origin.AIRPLAY, playbackOf(spotify.copy(playState = PlayState.PAUSED), a, CastState()).origin)
     }
 
     @Test fun nothingStaleIsShown() {
         val old = online.copy(source = Source.STREAM, playState = PlayState.STOPPED, title = "Yesterday")
-        assertEquals(Origin.IDLE, playbackOf(old, CastState()).origin)
+        assertEquals(Origin.IDLE, playbackOf(old, AirPlayState(), CastState()).origin)
         val gone = online.copy(link = Link.OFFLINE, source = Source.SPOTIFY, playState = PlayState.PLAYING, title = "S")
-        assertEquals(Origin.IDLE, playbackOf(gone, CastState()).origin)
+        assertEquals(Origin.IDLE, playbackOf(gone, AirPlayState(), CastState()).origin)
     }
 
     @Test fun volumeHoldsBackEchoesThenSettles() {
