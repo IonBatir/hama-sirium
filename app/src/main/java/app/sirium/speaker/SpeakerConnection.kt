@@ -47,8 +47,10 @@ class SpeakerConnection(
     data class Timing(
         val connectTimeoutMs: Int = 4000,
         val retryDelaysMs: List<Long> = listOf(500, 1000, 2000, 5000, 10_000, 15_000),
-        val heartbeatAfterMs: Long = 20_000,
-        val deadAfterMs: Long = 50_000,
+        // A speaker that is switched off says nothing, so only unanswered questions reveal it.
+        // Two may go unanswered before the session is dropped.
+        val heartbeatAfterMs: Long = 4_000,
+        val deadAfterMs: Long = 12_000,
         val readTimeoutMs: Int = 1000,
         val settleMs: Long = 300,
     )

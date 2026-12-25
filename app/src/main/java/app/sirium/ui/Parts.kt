@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,11 +42,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.sirium.R
 import kotlin.math.roundToInt
@@ -144,15 +147,16 @@ fun VolumeBar(volume: Int, muted: Boolean, enabled: Boolean, onVolume: (Int) -> 
                 .pointerInput(enabled) {
                     if (enabled) detectTapGestures { send(current + if (it.x > size.width * current / 100f) 2 else -2) }
                 },
-            contentAlignment = Alignment.CenterEnd,
-        ) {
-            Text(
-                if (muted) "Muted" else "$shown",
-                Modifier.padding(end = 20.dp),
-                style = MaterialTheme.typography.titleMedium,
-                color = if (shown > 88 && !muted && enabled) colors.onPrimary else colors.onSurface,
-            )
-        }
+        )
+        // As wide as the mute button, which keeps the bar in the middle
+        Text(
+            "$shown",
+            Modifier.width(56.dp).clearAndSetSemantics {}, // the bar already says it
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.onSurface.copy(alpha = if (enabled && !muted) 1f else 0.38f),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+        )
     }
 }
 
