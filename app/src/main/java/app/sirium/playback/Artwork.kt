@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.palette.graphics.Palette
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -18,7 +17,6 @@ class Artwork(val bitmap: Bitmap, val jpeg: ByteArray, val seed: Int?) {
         /** Null when there is no usable picture. Blocks. */
         fun load(source: String): Artwork? = runCatching {
             val bytes = when {
-                source.startsWith("/") -> File(source).inputStream().use(::readLimited)
                 source.startsWith("http://") || source.startsWith("https://") ->
                     (URL(source).openConnection() as HttpURLConnection).run {
                         connectTimeout = 5000
