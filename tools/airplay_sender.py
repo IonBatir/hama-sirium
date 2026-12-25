@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Minimal AirPlay 1 (RAOP) sender for testing the bridge with known audio.
 
-    python3 android/tools/airplay_sender.py HOST PORT [--seconds 15] [--silence] [--volume -20]
+    python3 tools/airplay_sender.py HOST PORT [--seconds 15] [--silence] [--volume -20]
 
 Sends an unencrypted, uncompressed-ALAC sine tone (or digital silence) with track details and
 cover art. Do not point it at a bridge that serves the real speaker unless sound is fine.

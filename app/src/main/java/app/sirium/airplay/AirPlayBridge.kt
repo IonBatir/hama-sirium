@@ -18,7 +18,7 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 
 /**
- * Runs AirConnect's airupnp (built by android/bridge/build.sh) as a child process. It announces the
+ * Runs AirConnect's airupnp (built by bridge/build.sh) as a child process. It announces the
  * speaker over AirPlay and forwards the audio to it. If this app dies, the closed input pipe ends it.
  */
 class AirPlayBridge(private val context: Context) {

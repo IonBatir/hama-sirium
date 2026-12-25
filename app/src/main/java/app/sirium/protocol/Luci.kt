@@ -3,7 +3,7 @@ package app.sirium.protocol
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** LUCI message box ids this app uses (see sirium1000abt_protocol_spec.md). */
+/** LUCI message box ids this app uses. */
 object Mid {
     const val REGISTER = 3
     const val DEREGISTER = 4
