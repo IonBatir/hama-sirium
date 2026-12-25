@@ -1,16 +1,11 @@
 package app.sirium
 
 import android.Manifest
-import android.annotation.SuppressLint
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.PowerManager
-import android.provider.Settings
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -37,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
 import app.sirium.cast.CastService
 import app.sirium.playback.CastPhase
 import app.sirium.playback.CastState
@@ -49,7 +43,6 @@ import app.sirium.speaker.SpeakerRepository.Selection
 import app.sirium.speaker.isDemo
 import app.sirium.ui.FindScreen
 import app.sirium.ui.LicencesPage
-import app.sirium.ui.LogPage
 import app.sirium.ui.PlayerActions
 import app.sirium.ui.PlayerScreen
 import app.sirium.ui.SettingsActions
@@ -65,12 +58,11 @@ private enum class Tab(val label: String, val icon: Int) {
     PLAYER("Player", R.drawable.ic_music), SOURCES("Sources", R.drawable.ic_sources), SETTINGS("Settings", R.drawable.ic_tune)
 }
 
-private enum class Over { NONE, FIND, SETUP, LOG, LICENCES }
+private enum class Over { NONE, FIND, SETUP, LICENCES }
 
 class MainActivity : ComponentActivity() {
     private val setup by viewModels<SetupModel>()
     private val session by lazy { SessionHold(this) }
-    private var batteryRestricted by mutableStateOf(false)
 
     private val captureConsent = registerForActivityResult(StartActivityForResult()) { result ->
         result.data?.takeIf { result.resultCode == RESULT_OK }?.let { CastService.start(this, it) }
@@ -79,7 +71,6 @@ class MainActivity : ComponentActivity() {
         if (granted(Manifest.permission.RECORD_AUDIO)) askToCapture()
         else app.cast.value = CastState(CastPhase.PROBLEM, "Android needs the audio permission to capture sound. The microphone is not used.")
     }
-    private val airPlayPermission = registerForActivityResult(RequestMultiplePermissions()) { app.setAirPlay(true) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -92,8 +83,6 @@ class MainActivity : ComponentActivity() {
         app.speaker.hold()
         session.start()
         app.speaker.retryNow()
-        batteryRestricted = !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
-        lifecycleScope.launch { app.startAirPlayIfWanted() }
     }
 
     override fun onStop() {
@@ -121,8 +110,6 @@ class MainActivity : ComponentActivity() {
         val playback by app.playback.collectAsStateWithLifecycle()
         val art by app.artwork.collectAsStateWithLifecycle()
         val cast by app.cast.collectAsStateWithLifecycle()
-        val airPlay by app.airPlay.state.collectAsStateWithLifecycle()
-        val airPlayOn by app.prefs.airPlay.collectAsStateWithLifecycle(false)
         val artColors by app.prefs.artColors.collectAsStateWithLifecycle(true)
         var tab by rememberSaveable { mutableStateOf(Tab.PLAYER) }
         var over by rememberSaveable { mutableStateOf(Over.NONE) }
@@ -154,24 +141,20 @@ class MainActivity : ComponentActivity() {
                         val wifi by app.speaker.wifi.collectAsStateWithLifecycle()
                         FindScreen(wifi, { app.speaker.select(it); over = Over.NONE; tab = Tab.PLAYER }, { over = Over.SETUP }, body)
                     }
-                    over == Over.LOG -> {
-                        val log by app.airPlay.log.collectAsStateWithLifecycle()
-                        LogPage(log, { over = Over.NONE }, body)
-                    }
                     over == Over.LICENCES -> LicencesPage(remember { assets.open("licences.txt").bufferedReader().readText() }, { over = Over.NONE }, body)
                     tab == Tab.PLAYER -> PlayerScreen(speaker, playback, cast, art, PlayerActions(
                         app.controls::toggle, app.controls::next, app.controls::previous, app.speaker::seek,
                         app.speaker::setVolume, app.speaker::setMuted, app.speaker::retryNow, { tab = Tab.SOURCES },
                     ), body)
                     tab == Tab.SOURCES -> SourcesScreen(
-                        speaker.name.ifEmpty { "your speaker" }, selected?.isDemo == true, speaker.link == Link.ONLINE, airPlayOn, airPlay, cast,
-                        batteryRestricted, remember { packageManager.getLaunchIntentForPackage(SPOTIFY) != null },
-                        SourceActions(::switchAirPlay, ::startCast, app::stopCast, ::openSpotify, ::askForBackground), body,
+                        speaker.name.ifEmpty { "your speaker" }, selected?.isDemo == true, speaker.link == Link.ONLINE, cast,
+                        remember { packageManager.getLaunchIntentForPackage(SPOTIFY) != null },
+                        SourceActions(::startCast, app::stopCast, ::openSpotify), body,
                     )
                     else -> SettingsScreen(speaker, artColors, SettingsActions(
                         app.speaker::rename, app.speaker::setChannel, app.speaker::setSpeechTone,
                         { on -> app.scope.launch { app.prefs.setArtColors(on) } },
-                        { over = Over.FIND }, { over = Over.SETUP }, { over = Over.LOG }, { over = Over.LICENCES },
+                        { over = Over.FIND }, { over = Over.SETUP }, { over = Over.LICENCES },
                     ), body)
                 }
             }
@@ -181,10 +164,6 @@ class MainActivity : ComponentActivity() {
     private fun granted(permission: String) = ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
     private val notifications = if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()
-
-    private fun switchAirPlay(on: Boolean) {
-        if (on && notifications.any { !granted(it) }) airPlayPermission.launch(notifications) else app.setAirPlay(on)
-    }
 
     private fun startCast() {
         val missing = (notifications + Manifest.permission.RECORD_AUDIO).filterNot(::granted)
@@ -201,11 +180,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openSpotify() { packageManager.getLaunchIntentForPackage(SPOTIFY)?.let(::startActivity) }
-
-    @SuppressLint("BatteryLife") // a home audio bridge is what this exemption is meant for; the user confirms it
-    private fun askForBackground() {
-        startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
-    }
 
     private companion object { const val SPOTIFY = "com.spotify.music" }
 }

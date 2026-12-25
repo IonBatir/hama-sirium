@@ -176,6 +176,7 @@ private fun Details(speaker: SpeakerState, playback: Playback, cast: CastState, 
                 playback.origin == Origin.CAST && cast.blockedApp -> "Silent: the app that is playing does not allow its sound to be captured"
                 playback.origin == Origin.CAST -> if (playback.playing) "Everything you play here comes out of the speaker" else "Starting…"
                 playback.artist.isNotEmpty() -> playback.artist
+                playback.origin == Origin.AIRPLAY -> "From an Apple device"
                 playback.origin == Origin.EXTERNAL -> "Controlled on the connected device"
                 playback.title.isNotEmpty() -> playback.album
                 else -> ""

@@ -16,7 +16,6 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-        ndk { abiFilters += "arm64-v8a" }
     }
 
     // Copy keystore.properties to another computer to keep updating an installed app; it is not in git.
@@ -47,10 +46,6 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
-    }
-    packaging {
-        // libairupnp.so is a program, not a library: it must exist as a file to be executed.
-        jniLibs.useLegacyPackaging = true
     }
     testOptions.unitTests.isReturnDefaultValues = true
 }

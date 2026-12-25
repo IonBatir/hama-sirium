@@ -28,7 +28,6 @@ class Prefs(private val context: Context) {
             )
         }
     }
-    val airPlay: Flow<Boolean> = read { it[AIRPLAY] ?: false }
     val artColors: Flow<Boolean> = read { it[ART_COLORS] ?: true }
 
     suspend fun setSpeaker(s: FoundSpeaker?) {
@@ -46,7 +45,6 @@ class Prefs(private val context: Context) {
         }
     }
 
-    suspend fun setAirPlay(on: Boolean) { context.store.edit { it[AIRPLAY] = on } }
     suspend fun setArtColors(on: Boolean) { context.store.edit { it[ART_COLORS] = on } }
 
     private fun <T> read(block: (Preferences) -> T) = context.store.data.map(block).distinctUntilChanged()
@@ -58,7 +56,6 @@ class Prefs(private val context: Context) {
         val ID = stringPreferencesKey("id")
         val FIRMWARE = stringPreferencesKey("firmware")
         val CHANNEL = stringPreferencesKey("channel")
-        val AIRPLAY = booleanPreferencesKey("airplay")
         val ART_COLORS = booleanPreferencesKey("artColors")
     }
 }

@@ -1,16 +1,12 @@
 package app.sirium.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -33,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.sirium.BuildConfig
 import app.sirium.R
@@ -45,7 +40,7 @@ import app.sirium.speaker.SpeakerState
 
 class SettingsActions(
     val rename: (String) -> Unit, val channel: (Channel) -> Unit, val speechTone: (Boolean) -> Unit, val artColors: (Boolean) -> Unit,
-    val changeSpeaker: () -> Unit, val setup: () -> Unit, val log: () -> Unit, val licences: () -> Unit,
+    val changeSpeaker: () -> Unit, val setup: () -> Unit, val licences: () -> Unit,
 )
 
 @Composable
@@ -89,7 +84,6 @@ fun SettingsScreen(speaker: SpeakerState, artColors: Boolean, actions: SettingsA
             Line("Colours from the album cover", "Otherwise from your wallpaper") {
                 Switch(artColors, actions.artColors, Modifier.semantics { contentDescription = "Colours from the album cover" })
             }
-            Line("AirPlay log", "For finding out why something does not work", onClick = actions.log)
             Line("Open-source licences", "Version ${BuildConfig.VERSION_NAME}", onClick = actions.licences)
         }
     }
@@ -103,7 +97,7 @@ fun SettingsScreen(speaker: SpeakerState, artColors: Boolean, actions: SettingsA
             text = {
                 OutlinedTextField(
                     text, { text = it }, singleLine = true, isError = !valid, label = { Text("Name") },
-                    supportingText = { Text(if (valid || text.isBlank()) "Also shown in Spotify and AirPlay" else "That name is too long") },
+                    supportingText = { Text(if (valid || text.isBlank()) "Also shown in Spotify" else "That name is too long") },
                 )
             },
             confirmButton = { TextButton({ actions.rename(text); renaming = false }, enabled = valid) { Text("Save") } },
@@ -128,16 +122,6 @@ fun Page(title: String, back: () -> Unit, modifier: Modifier = Modifier, content
             Text(title, style = MaterialTheme.typography.titleLarge)
         }
         content()
-    }
-}
-
-@Composable
-fun LogPage(lines: List<String>, back: () -> Unit, modifier: Modifier = Modifier) = Page("AirPlay log", back, modifier) {
-    if (lines.isEmpty()) Text("Nothing yet. Turn AirPlay on first.", Modifier.padding(20.dp))
-    SelectionContainer(Modifier.horizontalScroll(rememberScrollState())) {
-        LazyColumn(Modifier.padding(horizontal = 16.dp)) {
-            items(lines) { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, softWrap = false) }
-        }
     }
 }
 
