@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Sirium</string>
+    <color name="launcher_background">#3B4CCA</color>
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
