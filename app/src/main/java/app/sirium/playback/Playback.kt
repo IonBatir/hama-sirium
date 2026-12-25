@@ -1,5 +1,7 @@
 package app.sirium.playback
 
+import app.sirium.airplay.AirPlayPhase
+import app.sirium.airplay.AirPlayState
 import app.sirium.protocol.PlayState
 import app.sirium.protocol.Source
 import app.sirium.speaker.Link
@@ -17,9 +19,6 @@ data class CastState(
 
 enum class Origin { IDLE, AIRPLAY, CAST, SPOTIFY, BLUETOOTH, EXTERNAL, ALEXA, STREAM }
 
-/** What AirConnect, running on a router for example, sends as the title of every AirPlay stream. */
-private const val AIRCONNECT_TITLE = "Streaming from AirConnect"
-
 /** The one thing the speaker is doing, whichever part of the system knows about it. */
 data class Playback(
     val origin: Origin = Origin.IDLE,
@@ -34,13 +33,23 @@ data class Playback(
     val canStop: Boolean = false,
     val durationMs: Long = 0,
     val positionMs: Long = 0,
-    /** Address of the cover. */
+    /** Where to load the cover from: a file path or an address. */
     val artSource: String = "",
+    val artVersion: Int = 0,
 )
 
-fun playbackOf(speaker: SpeakerState, cast: CastState): Playback {
+fun playbackOf(speaker: SpeakerState, airplay: AirPlayState, cast: CastState): Playback {
     if (cast.active) return Playback(Origin.CAST, playing = cast.phase == CastPhase.PLAYING, canStop = true)
-    if (speaker.link != Link.ONLINE) return Playback()
+    if (speaker.link != Link.ONLINE && !airplay.active) return Playback()
+    // Spotify or Bluetooth can take the speaker over while a sender is still connected
+    val takenOver = speaker.playState == PlayState.PLAYING &&
+        speaker.source in setOf(Source.SPOTIFY, Source.BLUETOOTH, Source.ALEXA)
+    if (airplay.active && !takenOver) return Playback(
+        Origin.AIRPLAY, airplay.title, airplay.artist, airplay.album,
+        playing = airplay.phase == AirPlayPhase.PLAYING && speaker.playState != PlayState.PAUSED,
+        canPlayPause = true, canPrevious = true, canNext = true,
+        artSource = airplay.artPath, artVersion = airplay.artVersion,
+    )
     val origin = when (speaker.source) {
         Source.SPOTIFY -> Origin.SPOTIFY
         Source.BLUETOOTH -> Origin.BLUETOOTH
@@ -54,9 +63,6 @@ fun playbackOf(speaker: SpeakerState, cast: CastState): Playback {
     if (origin == Origin.IDLE || (stopped && origin != Origin.SPOTIFY)) return Playback()
     // It reports "playing" for external input even when nothing is, and cannot control it
     if (origin == Origin.EXTERNAL || origin == Origin.ALEXA) return Playback(origin)
-    // No track details arrive over AirPlay, and the length it reports is made up
-    if (origin == Origin.STREAM && speaker.title == AIRCONNECT_TITLE)
-        return Playback(Origin.AIRPLAY, playing = speaker.playState == PlayState.PLAYING, canPlayPause = true)
     return Playback(
         origin, speaker.title, speaker.artist, speaker.album,
         playing = speaker.playState == PlayState.PLAYING,
