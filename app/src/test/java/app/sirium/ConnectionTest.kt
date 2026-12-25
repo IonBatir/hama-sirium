@@ -49,6 +49,23 @@ class ConnectionTest {
         c.stop()
     }
 
+    @Test fun quietSpeakerThatAnswersStaysOnline() {
+        ServerSocket(0).use { server ->
+            val c = connect(server.localPort)
+            server.accept().use { s ->
+                until("online") { links.lastOrNull() == Link.ONLINE }
+                s.soTimeout = 1500
+                val end = System.currentTimeMillis() + 1500 // well past the 400 ms limit
+                while (System.currentTimeMillis() < end) {
+                    s.getInputStream().read(ByteArray(1024))
+                    s.getOutputStream().write(speakerFrame(64, "30"))
+                }
+                assertEquals(listOf(Link.ONLINE), links.toList())
+            }
+            c.stop()
+        }
+    }
+
     @Test fun silentSpeakerIsPingedThenDropped() {
         ServerSocket(0).use { server ->
             val c = connect(server.localPort)
