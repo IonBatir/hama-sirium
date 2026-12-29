@@ -20,7 +20,13 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 
 Release builds are signed when `keystore.properties` (`storeFile`, `password`) exists. That file and the key are not in git; back them up, because Android only accepts updates signed with the same key. The debug build is a separate app (`app.sirium.debug`).
 
-`libairupnp.so` is AirConnect's `airupnp` 1.12.8, built for Android by `bridge/build.sh` (needs the NDK). It is a program, not a library, and runs as a child process. `bridge/android.patch` and `bridge/libraop.patch` add direct connection to one known speaker, status lines on stdout, cover files and remote-control commands.
+AirPlay needs one more step first. The app runs AirConnect's `airupnp` 1.12.8 as a child process, and that program is not in this repository. Build it with the NDK, git, perl and make:
+
+```bash
+./bridge/build.sh
+```
+
+This writes `app/src/main/jniLibs/arm64-v8a/libairupnp.so`, which git ignores. Without it the app still builds and everything except AirPlay works. `bridge/android.patch` and `bridge/libraop.patch` add direct connection to one known speaker, status lines on stdout, cover files and remote-control commands.
 
 ## Test without the speaker
 
@@ -39,4 +45,4 @@ This stands in for the speaker on the network and never plays sound; the app fin
 
 ## Third-party code
 
-The AirPlay bridge contains code by other authors. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the components and their licences.
+The AirPlay bridge that `bridge/build.sh` builds contains code by other authors. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the components and their licences.

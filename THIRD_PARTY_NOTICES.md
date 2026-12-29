@@ -1,6 +1,8 @@
 # Third-party notices
 
-`app/src/main/jniLibs/arm64-v8a/libairupnp.so` is a compiled copy of `airupnp` from [AirConnect](https://github.com/philippe44/AirConnect) 1.12.8 (commit `b24bc9da526f48fa1a7a60e6b3af3b97fe34d0a5`), changed by `bridge/android.patch` and `bridge/libraop.patch`. `bridge/build.sh` downloads that source and builds the file. It runs as a separate process.
+This repository does not contain the AirPlay program. `bridge/build.sh` downloads the source of `airupnp` from [AirConnect](https://github.com/philippe44/AirConnect) 1.12.8 (commit `b24bc9da526f48fa1a7a60e6b3af3b97fe34d0a5`), applies `bridge/android.patch` and `bridge/libraop.patch`, and builds `libairupnp.so`. The app runs it as a separate process.
+
+If you share a build that includes `libairupnp.so`, you must follow the licences below.
 
 These components are compiled into it:
 
