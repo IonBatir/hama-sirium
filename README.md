@@ -36,3 +36,7 @@ This stands in for the speaker on the network and never plays sound; the app fin
 - Some apps forbid capture and are silent when casting. The app says so.
 - While casting, Android keeps the volume keys for the phone once you leave the app. Use Quieter and Louder in the media controls.
 - MID 65 and 69 (firmware) are blocked in `LuciCodec`: MID 65 once left the speaker in its bootloader.
+
+## Third-party code
+
+The AirPlay bridge contains code by other authors. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the components and their licences.
